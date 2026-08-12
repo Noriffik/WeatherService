@@ -1,0 +1,42 @@
+﻿using System.Text.Json.Serialization;
+
+namespace WeatherApp.Infrastructure.Models;
+
+public sealed record WeatherApiHour(
+    [property: JsonPropertyName("time_epoch")] long TimeEpoch,
+    [property: JsonPropertyName("time")] string Time,
+    [property: JsonPropertyName("temp_c")] double TempC,
+    [property: JsonPropertyName("temp_f")] double TempF,
+    [property: JsonPropertyName("is_day")] int IsDay,
+    [property: JsonPropertyName("condition")] WeatherApiCondition Condition,
+    [property: JsonPropertyName("wind_mph")] double WindMph,
+    [property: JsonPropertyName("wind_kph")] double WindKph,
+    [property: JsonPropertyName("wind_degree")] int WindDegree,
+    [property: JsonPropertyName("wind_dir")] string WindDir,
+    [property: JsonPropertyName("pressure_mb")] double PressureMb,
+    [property: JsonPropertyName("pressure_in")] double PressureIn,
+    [property: JsonPropertyName("precip_mm")] double PrecipMm,
+    [property: JsonPropertyName("precip_in")] double PrecipIn,
+    [property: JsonPropertyName("snow_cm")] double SnowCm,
+    [property: JsonPropertyName("humidity")] int Humidity,
+    [property: JsonPropertyName("cloud")] int Cloud,
+    [property: JsonPropertyName("feelslike_c")] double FeelsLikeC,
+    [property: JsonPropertyName("feelslike_f")] double FeelsLikeF,
+    [property: JsonPropertyName("windchill_c")] double WindChillC,
+    [property: JsonPropertyName("windchill_f")] double WindChillF,
+    [property: JsonPropertyName("heatindex_c")] double HeatIndexC,
+    [property: JsonPropertyName("heatindex_f")] double HeatIndexF,
+    [property: JsonPropertyName("dewpoint_c")] double DewPointC,
+    [property: JsonPropertyName("dewpoint_f")] double DewPointF,
+    [property: JsonPropertyName("will_it_rain")] int WillItRain,
+    [property: JsonPropertyName("chance_of_rain")] int ChanceOfRain,
+    [property: JsonPropertyName("will_it_snow")] int WillItSnow,
+    [property: JsonPropertyName("chance_of_snow")] int ChanceOfSnow,
+    [property: JsonPropertyName("vis_km")] double VisKm,
+    [property: JsonPropertyName("vis_miles")] double VisMiles,
+    [property: JsonPropertyName("gust_mph")] double GustMph,
+    [property: JsonPropertyName("gust_kph")] double GustKph,
+    [property: JsonPropertyName("uv")] double Uv,
+    [property: JsonPropertyName("wetbulb_c")] double WetBulbC,
+    [property: JsonPropertyName("wetbulb_f")] double WetBulbF
+);

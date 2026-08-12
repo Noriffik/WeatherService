@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/WeatherApp.Application/WeatherApp.Application.csproj" />
+    <Project Path="src/WeatherApp.Domain/WeatherApp.Domain.csproj" />
+    <Project Path="src/WeatherApp.Infrastructure/WeatherApp.Infrastructure.csproj" />
+    <Project Path="src/WeatherApp.Web/WeatherApp.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/WeatherApp.UnitTests/WeatherApp.UnitTests.csproj" />
+  </Folder>
+</Solution>

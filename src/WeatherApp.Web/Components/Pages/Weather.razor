@@ -1,0 +1,170 @@
+﻿@page "/"
+@using MediatR
+@using NodaTime
+@using WeatherApp.Application.Features.GetWeather
+@using WeatherApp.Domain.Entities
+@using WeatherApp.Web.Constants
+@using WeatherApp.Web.Helpers
+@inject IMediator Mediator
+@inject IClock Clock
+
+
+<PageTitle>@Strings.PageTitle</PageTitle>
+
+<div class="weather-app">
+    @if (_isLoading)
+    {
+        <div class="state-container loading-state">
+            <div class="spinner" role="status" aria-label="@Strings.LoadingAriaLabel"></div>
+            <p class="state-text">@Strings.LoadingText</p>
+        </div>
+    }
+    else if (_error != null)
+    {
+        <div class="state-container error-state">
+            <div class="error-icon" aria-hidden="true">⚠️</div>
+            <h2 class="error-title">@Strings.ErrorTitle</h2>
+            <p class="error-message">@_error</p>
+            <button class="retry-button" @onclick="LoadWeather" disabled="@_isRetrying">
+                @if (_isRetrying)
+                {
+                    <span class="btn-spinner"></span>
+                    <span>@Strings.RetryingButtonText</span>
+                }
+                else
+                {
+                    <span>@Strings.RetryButtonText</span>
+                }
+            </button>
+        </div>
+    }
+
+    else if (_weather != null)
+    {
+        <header class="weather-header">
+            <h1 class="location-name">@StringHelper.FormatLocation(_weather.LocationName)</h1>
+            <p class="update-time">@StringHelper.FormatUpdateTimeLabel(_lastUpdated)</p>
+        </header>
+
+        @* Текущая погода *@
+        <section class="current-weather" aria-label="@Strings.CurrentWeatherLabel">
+            <div class="current-main">
+                <img class="current-icon" 
+                     src="https:@(_weather.Current.ConditionIcon)" 
+                     alt="@_weather.Current.ConditionText" />
+                <div class="current-temp-block">
+                    <span class="current-temp">@StringHelper.FormatTemp(_weather.Current.TempC)</span>
+                    <span class="current-condition">@_weather.Current.ConditionText</span>
+                </div>
+            </div>
+            <div class="current-details">
+                <div class="detail-item">
+                    <span class="detail-label">@Strings.FeelsLikeLabel</span>
+                    <span class="detail-value">@StringHelper.FormatTemp(_weather.Current.FeelsLikeC)</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">@Strings.HumidityLabel</span>
+                    <span class="detail-value">@StringHelper.FormatHumidity(_weather.Current.Humidity)</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">@Strings.WindLabel</span>
+                    <span class="detail-value">@StringHelper.FormatWind(_weather.Current.WindKph)</span>
+                </div>
+            </div>
+        </section>
+
+        @* Почасовой прогноз *@
+        <section class="hourly-section" aria-label="@Strings.HourlyForecastTitle">
+            <h2 class="section-title">@Strings.HourlyForecastTitle</h2>
+            @if (_weather.Hourly.Count == 0)
+            {
+                <p class="empty-hint">@Strings.NoHourlyData</p>
+            }
+            else
+            {
+                <div class="hourly-scroll" tabindex="0" role="list">
+                    @foreach (var hour in _weather.Hourly)
+                    {
+                        <div class="hour-card" role="listitem">
+                            <span class="hour-time">@StringHelper.FormatHourTime(hour.Time, Clock)</span>
+                            <img class="hour-icon"
+                                 src="@StringHelper.GetIconUrl(hour.ConditionIcon)"
+                                 alt="@hour.ConditionText"
+                                 width="36" height="36" />
+                            <span class="hour-temp">@StringHelper.FormatTempShort(hour.TempC)</span>
+                        </div>
+                    }
+                </div>
+            }
+        </section>
+
+        @* Прогноз на 3 дня *@
+        <section class="daily-section" aria-label="@Strings.DailyForecastTitle">
+            <h2 class="section-title">@Strings.DailyForecastTitle</h2>
+            <div class="daily-list">
+                @foreach (var (day, index) in _weather.Daily.Select((d, i) => (d, i)))
+                {
+                    <div class="day-row">
+                        <div class="day-info">
+                            <span class="day-label">@StringHelper.FormatDayLabel(day.Date, index)</span>
+                            <span class="day-condition">@day.ConditionText</span>
+                        </div>
+                        <img class="day-icon"
+                             src="@StringHelper.GetIconUrl(day.ConditionIcon)"
+                             alt="@day.ConditionText"
+                             width="40" height="40" />
+                        <div class="day-temps">
+                            <span class="temp-max">@StringHelper.FormatTempShort(day.MaxTempC)</span>
+                            <span class="temp-min">@StringHelper.FormatTempShort(day.MinTempC)</span>
+                        </div>
+                    </div>
+                }
+            </div>
+        </section>
+    }
+</div>
+
+@code {
+    private const double MoscowLat = 55.7512;
+    private const double MoscowLon = 37.6184;
+
+    private bool _isLoading = true;
+    private bool _isRetrying;
+    private string? _error;
+    private WeatherAggregate? _weather;
+    private string _lastUpdated = string.Empty;
+
+    protected override async Task OnInitializedAsync() => await LoadWeather();
+
+    private async Task LoadWeather()
+    {
+        _isLoading = true;
+        _isRetrying = false;
+        _error = null;
+        StateHasChanged();
+
+        try
+        {
+            var result = await Mediator.Send(new GetWeatherQuery(MoscowLat, MoscowLon));
+
+            if (result is { IsSuccess: true, Data: not null })
+            {
+                _weather = result.Data;
+                _lastUpdated = DateTime.Now.ToString("HH:mm");
+            }
+            else
+            {
+                _error = result.Error ?? "Неизвестная ошибка при получении данных";
+            }
+        }
+        catch (Exception ex)
+        {
+            _error = $"Ошибка соединения: {ex.Message}";
+        }
+        finally
+        {
+            _isLoading = false;
+            _isRetrying = false;
+        }
+    }
+}
